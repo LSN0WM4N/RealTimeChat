@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Time Chat</title>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" integrity="sha384-mkQ3/7FUtcGyoppY6bz/PORYoGqOl7/aSUMn2ymDOJcapfS6PHqxhRTMh1RR0Q6+" crossorigin="anonymous"></script>
+    <script type="module">
+        
+        const getUsername = async () => {
+            const username = localStorage.getItem("username");
+            if (username) {
+                return username;    
+            } 
+
+            const res = await fetch("https://randomuser.me/api");
+            const obj = await res.json();
+            const { name } = obj.results[0];
+            const result = `${name.first} ${name.last}`;
+            localStorage.setItem("username", result);
+            return result;
+        }
+
+        const socket = io({
+            auth: {
+                username: await getUsername(),
+                serverOffset: 0,
+            }
+        });
+
+        const form = document.getElementById("form");
+        const input = document.getElementById("input");
+        const messages = document.getElementById("messages");
+        
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            
+            socket.emit('chat message', input.value);
+            input.value = "";
+        })
+
+        socket.on('chat message', (msg, serverOffset) => {
+            const username = socket.auth.username;
+            console.log("Received message:", msg);
+            const item = `
+                <li>
+                    ${msg}
+                    <small>${username}</small> 
+                </li>`;
+            messages.insertAdjacentHTML("beforeend", item);
+            socket.auth.serverOffset = serverOffset;
+
+            messages.scrollTo({
+                top: messages.scrollHeight,
+                behavior: "smooth"
+            });
+        });
+        </script>
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light dark;;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        
+            display: grid;
+            place-content: center;
+            height: 100vh;
+            padding: 20px;
+        }
+
+        #chat {
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            overflow: hidden;
+            width: 350px;
+            height: 90vh;
+            position: relative;
+        }
+
+        #form {
+            bottom: 0;
+            display: flex;
+            height: 48px;
+            left: 0;
+            padding: 4px;
+            position: absolute;
+            right: 0;
+        }
+
+        #input {
+            border-radius: 9999px;
+            border: 1px solid #eee;
+            flex: 1;
+            margin: 4px;
+            padding: 0 8px;
+        }
+
+        #input:focus {
+            outline: none;       
+        }
+
+        #form > button {
+            background-color: #09f;
+            color: #fff;
+            border: 0;
+            margin: 4px;
+            border-radius: 4px;
+        }
+
+        #form > button:hover {
+            background-color: #0cf;
+        }
+
+        #messages {
+            list-style-type: none;
+            margin: 0;
+            padding: 0;
+            overflow: scroll;
+            height: 100%;
+            scroll-behavior: smooth;
+            padding-bottom: 48px;;
+        }
+
+        #messages > li {
+            padding: .5rem 1rem;
+        }
+
+        #messages > li:nth-child(odd) {
+            background-color: #000;
+        }
+
+    </style>
+</head>
+<body>
+    <section id="chat">
+        <ul id="messages">
+
+        </ul>
+        <form id="form">
+            <input 
+                type="text" 
+                name="message" 
+                id="input" 
+                placeholder="Type your message here..." 
+                required 
+                autocomplete="off"
+            >
+            <button type="submit">Enviar</button>
+        </form>
+    </section>
+</body>
+</html>
